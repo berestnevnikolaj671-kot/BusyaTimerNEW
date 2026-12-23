@@ -1,4 +1,4 @@
-//! Safe Rust wrapper around the thin Java platform host (`tm.busya.timer.MainActivity`).
+//! Safe Rust wrapper around the thin Java platform host (`org.busya.timer.MainActivity`).
 
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::ptr;

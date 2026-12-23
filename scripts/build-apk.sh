@@ -59,8 +59,8 @@ javac \
     --release 8 \
     -cp "$ANDROID_JAR" \
     -d "$BUILD_DIR/classes" \
-    "$BUILD_DIR/gen/tm/busya/timer/R.java" \
-    "$PROJECT_DIR/android/java/tm/busya/timer/"*.java
+    "$BUILD_DIR/gen/org/busya/timer/R.java" \
+    "$PROJECT_DIR/android/java/org/busya/timer/"*.java
 
 echo "[4/6] Converting bytecode to DEX with d8..."
 CLASS_FILES="$(find "$BUILD_DIR/classes" -name '*.class' -type f)"

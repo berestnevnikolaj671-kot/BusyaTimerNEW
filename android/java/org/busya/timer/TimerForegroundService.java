@@ -1,4 +1,4 @@
-package tm.busya.timer;
+package org.busya.timer;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -24,8 +24,8 @@ import android.os.Vibrator;
  * is in the background and fires the alarm notification + sound at zero.
  */
 public class TimerForegroundService extends Service {
-    public static final String ACTION_START = "tm.busya.timer.ACTION_START";
-    public static final String ACTION_STOP = "tm.busya.timer.ACTION_STOP";
+    public static final String ACTION_START = "org.busya.timer.ACTION_START";
+    public static final String ACTION_STOP = "org.busya.timer.ACTION_STOP";
     public static final String EXTRA_TARGET_ELAPSED_MS = "target_elapsed_ms";
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_STOP_LABEL = "stop_label";

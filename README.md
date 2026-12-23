@@ -35,8 +35,8 @@ BusyaTimerNEW/
 │   └── ffi.rs                  # FFI-биндинги Android NDK, EGL, GLES2 и JNI
 ├── android/                    # Платформенный слой Android (фоновая работа и права)
 │   ├── AndroidManifest.xml     # Разрешения, MainActivity и TimerForegroundService
-│   ├── res/                    # Ресурсы и векторная иконка
-│   └── java/tm/busya/timer/
+│   ├── res/                    # Ресурсы и иконки приложения (mipmap)
+│   └── java/org/busya/timer/
 │       ├── MainActivity.java           # Наследник NativeActivity, разрешения, системные бары
 │       ├── TimerForegroundService.java # Фоновый таймер, WakeLock, уведомления и сигнал
 │       └── TextRenderer.java           # Растеризация UTF-8 и эмодзи системными шрифтами

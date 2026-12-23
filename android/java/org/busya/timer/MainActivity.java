@@ -1,4 +1,4 @@
-package tm.busya.timer;
+package org.busya.timer;
 
 import android.Manifest;
 import android.app.NativeActivity;

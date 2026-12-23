@@ -1,4 +1,4 @@
-package tm.busya.timer;
+package org.busya.timer;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
