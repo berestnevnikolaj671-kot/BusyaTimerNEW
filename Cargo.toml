@@ -1,0 +1,18 @@
+[package]
+name = "busya-timer"
+version = "2.0.0"
+edition = "2021"
+description = "Minimalist, privacy-first countdown timer with a native Rust OpenGL ES 2.0 UI for Android"
+license = "Unlicense"
+repository = "https://github.com/berestnevnikolaj671-kot/BusyaTimerNEW"
+
+[lib]
+name = "busya_timer"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
