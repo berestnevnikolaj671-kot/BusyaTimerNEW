@@ -64,6 +64,7 @@ pub struct Renderer {
 }
 
 const RECT_VERT: &str = r#"
+precision highp float;
 attribute vec2 aPos;
 attribute vec2 aUv;
 uniform vec2 uRes;
@@ -78,7 +79,11 @@ void main() {
 "#;
 
 const RECT_FRAG: &str = r#"
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vLocal;
 uniform vec4 uRect;
 uniform float uRadius;
@@ -108,6 +113,7 @@ void main() {
 "#;
 
 const TEX_VERT: &str = r#"
+precision highp float;
 attribute vec2 aPos;
 attribute vec2 aUv;
 uniform vec2 uRes;
@@ -122,7 +128,11 @@ void main() {
 "#;
 
 const TEX_FRAG: &str = r#"
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 vUv;
 uniform sampler2D uTex;
 uniform float uAlpha;

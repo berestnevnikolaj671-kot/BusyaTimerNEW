@@ -25,7 +25,9 @@ mod android_entry {
 
     struct SharedState {
         running: bool,
+        thread_exited: bool,
         paused: bool,
+        needs_redraw: bool,
         window: usize,
         window_gen: u64,
         window_ack: u64,
@@ -37,6 +39,20 @@ mod android_entry {
     struct Shared {
         state: Mutex<SharedState>,
         cv: Condvar,
+    }
+
+    struct ExitGuard {
+        shared: Arc<Shared>,
+    }
+
+    impl Drop for ExitGuard {
+        fn drop(&mut self) {
+            let mut s = self.shared.state.lock().unwrap();
+            s.thread_exited = true;
+            s.window_ack = s.window_gen;
+            s.input_ack = s.input_gen;
+            self.shared.cv.notify_all();
+        }
     }
 
     struct AppInstance {
@@ -155,6 +171,14 @@ mod android_entry {
         }
     }
 
+    fn log_info(msg: &str) {
+        if let (Ok(tag), Ok(cmsg)) = (CString::new("BusyaTimer"), CString::new(msg)) {
+            unsafe {
+                __android_log_print(ANDROID_LOG_INFO, tag.as_ptr(), cmsg.as_ptr());
+            }
+        }
+    }
+
     fn log_err(msg: &str) {
         if let (Ok(tag), Ok(cmsg)) = (CString::new("BusyaTimer"), CString::new(msg)) {
             unsafe {
@@ -164,6 +188,9 @@ mod android_entry {
     }
 
     fn render_loop(shared: Arc<Shared>, vm_addr: usize, activity_global: usize) {
+        let _guard = ExitGuard {
+            shared: Arc::clone(&shared),
+        };
         let vm = vm_addr as *mut JavaVM;
         let act = activity_global as jobject;
 
@@ -171,6 +198,7 @@ mod android_entry {
             log_err("Failed to attach JNI bridge");
             return;
         };
+        log_info("JNI attached");
 
         let density = jni.density();
         let mut app = BusyaApp::new(jni.prefs_dir());
@@ -182,13 +210,17 @@ mod android_entry {
         let mut current_input: *mut AInputQueue = ptr::null_mut();
         let mut seen_win_gen = 0u64;
         let mut seen_inp_gen = 0u64;
+        let mut last_size = (0i32, 0i32);
 
         loop {
-            let (running, paused, win_ptr, win_gen, inp_ptr, inp_gen) = {
-                let s = shared.state.lock().unwrap();
+            let (running, paused, needs_redraw, win_ptr, win_gen, inp_ptr, inp_gen) = {
+                let mut s = shared.state.lock().unwrap();
+                let nr = s.needs_redraw;
+                s.needs_redraw = false;
                 (
                     s.running,
                     s.paused,
+                    nr,
                     s.window as *mut ANativeWindow,
                     s.window_gen,
                     s.input_queue as *mut AInputQueue,
@@ -198,6 +230,9 @@ mod android_entry {
 
             if !running {
                 break;
+            }
+            if needs_redraw {
+                app.dirty = true;
             }
 
             if inp_gen != seen_inp_gen {
@@ -220,17 +255,20 @@ mod android_entry {
                 renderer = None;
                 egl = None;
                 current_window = win_ptr;
+                last_size = (0, 0);
                 if !current_window.is_null() {
                     match EglState::new(current_window) {
                         Ok(state) => {
+                            log_info("EGL initialized");
                             match Renderer::new() {
                                 Ok(ren) => {
-                                    egl = Some(state);
+                                    log_info("Renderer initialized");
                                     renderer = Some(ren);
-                                    app.dirty = true;
                                 }
                                 Err(e) => log_err(&format!("Renderer init error: {e}")),
                             }
+                            egl = Some(state);
+                            app.dirty = true;
                         }
                         Err(e) => log_err(&format!("EGL init error: {e}")),
                     }
@@ -294,11 +332,27 @@ mod android_entry {
 
             app.tick(&jni);
 
-            if !paused && !current_window.is_null() && app.dirty {
-                if let (Some(e), Some(ren)) = (&egl, &mut renderer) {
-                    let (w, h) = e.size(current_window);
-                    app.render(ren, &jni, w, h, density);
-                    e.swap();
+            if !paused && !current_window.is_null() {
+                if let Some(e) = &egl {
+                    let sz = e.size(current_window);
+                    if sz != last_size {
+                        last_size = sz;
+                        app.dirty = true;
+                    }
+                    if app.dirty {
+                        if let Some(ren) = &mut renderer {
+                            app.render(ren, &jni, sz.0, sz.1, density);
+                        } else {
+                            let bg = app.theme.palette().bg;
+                            unsafe {
+                                glViewport(0, 0, sz.0, sz.1);
+                                glClearColor(bg[0], bg[1], bg[2], bg[3]);
+                                glClear(GL_COLOR_BUFFER_BIT);
+                            }
+                            app.dirty = false;
+                        }
+                        e.swap();
+                    }
                 }
             }
         }
@@ -318,6 +372,7 @@ mod android_entry {
         let inst = get_inst(activity);
         let mut s = inst.shared.state.lock().unwrap();
         s.paused = false;
+        s.needs_redraw = true;
         inst.shared.cv.notify_all();
     }
 
@@ -325,6 +380,26 @@ mod android_entry {
         let inst = get_inst(activity);
         let mut s = inst.shared.state.lock().unwrap();
         s.paused = true;
+        inst.shared.cv.notify_all();
+    }
+
+    unsafe extern "C" fn on_window_resized(
+        activity: *mut ANativeActivity,
+        _window: *mut ANativeWindow,
+    ) {
+        let inst = get_inst(activity);
+        let mut s = inst.shared.state.lock().unwrap();
+        s.needs_redraw = true;
+        inst.shared.cv.notify_all();
+    }
+
+    unsafe extern "C" fn on_window_redraw_needed(
+        activity: *mut ANativeActivity,
+        _window: *mut ANativeWindow,
+    ) {
+        let inst = get_inst(activity);
+        let mut s = inst.shared.state.lock().unwrap();
+        s.needs_redraw = true;
         inst.shared.cv.notify_all();
     }
 
@@ -336,9 +411,10 @@ mod android_entry {
         let mut s = inst.shared.state.lock().unwrap();
         s.window = window as usize;
         s.window_gen += 1;
+        s.needs_redraw = true;
         let gen = s.window_gen;
         inst.shared.cv.notify_all();
-        while s.running && s.window_ack < gen {
+        while s.running && !s.thread_exited && s.window_ack < gen {
             s = inst.shared.cv.wait(s).unwrap();
         }
     }
@@ -353,7 +429,7 @@ mod android_entry {
         s.window_gen += 1;
         let gen = s.window_gen;
         inst.shared.cv.notify_all();
-        while s.running && s.window_ack < gen {
+        while s.running && !s.thread_exited && s.window_ack < gen {
             s = inst.shared.cv.wait(s).unwrap();
         }
     }
@@ -368,7 +444,7 @@ mod android_entry {
         s.input_gen += 1;
         let gen = s.input_gen;
         inst.shared.cv.notify_all();
-        while s.running && s.input_ack < gen {
+        while s.running && !s.thread_exited && s.input_ack < gen {
             s = inst.shared.cv.wait(s).unwrap();
         }
     }
@@ -383,7 +459,7 @@ mod android_entry {
         s.input_gen += 1;
         let gen = s.input_gen;
         inst.shared.cv.notify_all();
-        while s.running && s.input_ack < gen {
+        while s.running && !s.thread_exited && s.input_ack < gen {
             s = inst.shared.cv.wait(s).unwrap();
         }
     }
@@ -407,11 +483,14 @@ mod android_entry {
         _saved_state: *mut c_void,
         _saved_state_size: usize,
     ) {
+        log_info("ANativeActivity_onCreate");
         let cb = &mut *(*activity).callbacks;
         cb.onResume = Some(on_resume);
         cb.onPause = Some(on_pause);
         cb.onDestroy = Some(on_destroy);
         cb.onNativeWindowCreated = Some(on_window_created);
+        cb.onNativeWindowResized = Some(on_window_resized);
+        cb.onNativeWindowRedrawNeeded = Some(on_window_redraw_needed);
         cb.onNativeWindowDestroyed = Some(on_window_destroyed);
         cb.onInputQueueCreated = Some(on_input_created);
         cb.onInputQueueDestroyed = Some(on_input_destroyed);
@@ -422,7 +501,9 @@ mod android_entry {
         let shared = Arc::new(Shared {
             state: Mutex::new(SharedState {
                 running: true,
+                thread_exited: false,
                 paused: false,
+                needs_redraw: true,
                 window: 0,
                 window_gen: 0,
                 window_ack: 0,
