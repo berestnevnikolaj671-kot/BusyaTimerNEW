@@ -1,5 +1,11 @@
 # BusyaTimerNEW
 
+<!-- busya-lang-switcher:start -->
+### 🌐 Languages / Языки (34)
+
+[🇷🇺 Русский](docs/i18n/README.ru.md) · [🇬🇧 English](docs/i18n/README.en.md) · [🇹🇼 繁體中文](docs/i18n/README.zh-Hant.md) · [🇨🇳 简体中文](docs/i18n/README.zh-Hans.md) · [🇸🇦 العربية](docs/i18n/README.ar.md) · [🇧🇾 Беларуская](docs/i18n/README.be.md) · [🇩🇪 Deutsch](docs/i18n/README.de.md) · [🇫🇮 Suomi](docs/i18n/README.fi.md) · [🇵🇹 Português](docs/i18n/README.pt.md) · [🇪🇸 Español](docs/i18n/README.es.md) · [🏴󠁧󠁢󠁷󠁬󠁳󠁿 Cymraeg](docs/i18n/README.cy.md) · [🇺🇦 Українська](docs/i18n/README.uk.md) · [🏴󠁧󠁢󠁳󠁣󠁴󠁿 Gàidhlig](docs/i18n/README.gd.md) · [🇫🇴 Føroyskt](docs/i18n/README.fo.md) · [🇲🇰 Македонски](docs/i18n/README.mk.md) · [🇷🇺 Татарча](docs/i18n/README.tt.md) · [🇷🇺 Башҡортса](docs/i18n/README.ba.md) · [🇷🇺 Саха тыла](docs/i18n/README.sah.md) · [🇰🇿 Қазақша](docs/i18n/README.kk.md) · [🇦🇿 Azərbaycanca](docs/i18n/README.az.md) · [🇲🇳 Монгол](docs/i18n/README.mn.md) · [🇮🇪 Gaeilge](docs/i18n/README.ga.md) · [🇪🇬 مصري](docs/i18n/README.ar-EG.md) · [🇮🇹 Italiano](docs/i18n/README.it.md) · [🇮🇷 فارسی](docs/i18n/README.fa.md) · [🇰🇵 조선말](docs/i18n/README.ko-KP.md) · [🇰🇷 한국어](docs/i18n/README.ko-KR.md) · [🇯🇵 日本語](docs/i18n/README.ja.md) · [🇸🇪 Svenska](docs/i18n/README.sv.md) · [🇵🇱 Polski](docs/i18n/README.pl.md) · [🇸🇮 Slovenščina](docs/i18n/README.sl.md) · [🇷🇸 Српски](docs/i18n/README.sr.md) · [🇸🇰 Slovenčina](docs/i18n/README.sk.md) · [🇹🇷 Türkçe](docs/i18n/README.tr.md)
+<!-- busya-lang-switcher:end -->
+
 **BusyaTM Timer** — минималистичный, быстрый и приватный таймер для Android.  
 Интерфейс, логика отсчёта, темы, локализация и настройки полностью переписаны на **Rust (OpenGL ES 2.0 + NativeActivity)**, а тонкий слой на **Java** отвечает только за системные разрешения, фоновый сервис, уведомления, будильник и системные шрифты.
 
